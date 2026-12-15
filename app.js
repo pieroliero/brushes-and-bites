@@ -1,4 +1,17 @@
-const main=document.querySelector('main'),path=location.pathname.replace(/\/*$/,'/'),posts=data.filter(i=>i.kind==='post').sort((a,b)=>b.d.localeCompare(a.d)||Number(b.id)-Number(a.id)),pages=data.filter(i=>i.kind==='page'),get=id=>data.find(i=>i.id==id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),date=i=>new Date(i.d+'T12:00:00').toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}),row=i=>`<div class="row"><a href="${i.path}">${esc(i.t)}</a><small>${date(i)}</small></div>`,post= data.find(i=>i.path===path);
+// Derive the publishing directory from the script URL. Pages serves this
+// project from a subdirectory, while a custom domain can serve it at /.
+const siteRoot = document.currentScript?.src
+  ? new URL('.', document.currentScript.src).pathname.slice(0, -1)
+  : '';
+const localPath = location.pathname.slice(siteRoot.length).replace(/\/index\.html$/, '/');
+function siteMarkup(html) {
+  if (!siteRoot) return html;
+  return html.replace(/(\s(?:href|src)=["'])\/(?!\/)/gi, (_, attr) => attr + siteRoot + '/');
+}
+function setPage(html) {
+  main.innerHTML = siteMarkup(html);
+}
+const main=document.querySelector('main'),path=localPath.replace(/\/*$/,'/'),posts=data.filter(i=>i.kind==='post').sort((a,b)=>b.d.localeCompare(a.d)||Number(b.id)-Number(a.id)),pages=data.filter(i=>i.kind==='page'),get=id=>data.find(i=>i.id==id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),date=i=>new Date(i.d+'T12:00:00').toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}),row=i=>`<div class="row"><a href="${i.path}">${esc(i.t)}</a><small>${date(i)}</small></div>`,post= data.find(i=>i.path===path);
 
 // The original WordPress featured attachment comes first. HTML inline photos
 // stay where the author put them, even if they are also media attachments.
@@ -41,7 +54,7 @@ const photoFailures=new Set();
 function bindPhotos(){
  for(const img of main.querySelectorAll('img[data-recipe-id]')){
   if(!img.dataset?.recipeId)continue;
-  const item=get(img.dataset.recipeId),sources=photosOf(item).photos;
+  const item=get(img.dataset.recipeId),sources=photosOf(item).photos.map(url=>url.startsWith('/')?siteRoot+url:url);
   img.onload=()=>img.classList.add('ready');
   img.onerror=()=>{
    photoFailures.add(img.getAttribute('src'));
@@ -184,20 +197,20 @@ const feed=`<section class="chapter feed">${heading('Selected posts · Instagram
 const about=()=>`<section class="duo profile"><div class="duophoto">${image(4311,'Nancy in the Getty galleries',true)}</div><div><small>Art historian · Museum educator · Cook</small><h1>Nancy <em>Real</em></h1><p>Nancy DeLucia Real learned to cook alongside her grandmother in Italy. In Los Angeles, she spent 15 years as a museum educator at the J. Paul Getty Museum, developing courses that brought the history of food into the galleries.</p><p>A founding member of Art Muse LA, Nancy leads tours in English, Italian, French and Spanish. Her Los Angeles stops include the Getty Center, the Getty Villa, LACMA’s David Geffen Galleries and the Lucas Museum of Narrative Art.</p>${out('https://www.artmusela.com/our-team','Meet the Art Muse LA team')}</div></section>
 <section class="duo profile kitchen"><div class="duophoto">${image(2198,'Nancy in her kitchen')}</div><div><small>In the kitchen</small><h2>The Kitchen Buzzz</h2><p>In 2011, Nancy launched The Kitchen Buzzz to share recipes and cooking videos. She has taught at the Italian Cultural Institute, Williams Sonoma and Sur La Table. Her archive lives here, from homemade pasta to lemon and almond cake.</p><div class="actions"><a class="cta" href="/recipes/">Explore recipes</a><a href="/videos/">Cooking videos</a></div></div></section>${tours()}`;
 if(path==='/'){
- main.innerHTML=opening+filmHome+tours()+`<section class="chapter">${heading('Art Muse LA · Selected essays','The art of looking','/art/','All 10 essays')}${articles()}</section>`+bread()+`<section class="chapter">${heading('The Kitchen Buzzz','From Nancy’s kitchen','/recipes/','All '+posts.length+' posts')}<div class="catalog favorites">${[19,26,1661].map(get).map(recipeTile).join('')}</div></section><section class="chapter">${heading('Recipe index','Browse by category','/categories/','All '+indexNames.length+' categories')}<div class="directory">${categoryLinks(['Appetizers / Starters','Salads','Vegetables','Pastas, Rice & Legumes (Beans & Grains)','Cakes & Cupcakes','Holidays'])}</div></section><section class="chapter recent">${heading('The latest recipes','New at the table','/recipes/','Search the archive')}${posts.slice(0,4).map(row).join('')}</section>`+feed;bindPhotos()
-}else if(path==='/reels/'){main.innerHTML=filmPage()
-}else if(path==='/egypt/'){main.innerHTML=egyptPage()
-}else if(path==='/getty/'){main.innerHTML=gettyPage()
-}else if(path==='/art/'){main.innerHTML=artPage()
-}else if(path==='/about/'){main.innerHTML=about()
+ setPage(opening+filmHome+tours()+`<section class="chapter">${heading('Art Muse LA · Selected essays','The art of looking','/art/','All 10 essays')}${articles()}</section>`+bread()+`<section class="chapter">${heading('The Kitchen Buzzz','From Nancy’s kitchen','/recipes/','All '+posts.length+' posts')}<div class="catalog favorites">${[19,26,1661].map(get).map(recipeTile).join('')}</div></section><section class="chapter">${heading('Recipe index','Browse by category','/categories/','All '+indexNames.length+' categories')}<div class="directory">${categoryLinks(['Appetizers / Starters','Salads','Vegetables','Pastas, Rice & Legumes (Beans & Grains)','Cakes & Cupcakes','Holidays'])}</div></section><section class="chapter recent">${heading('The latest recipes','New at the table','/recipes/','Search the archive')}${posts.slice(0,4).map(row).join('')}</section>`+feed);bindPhotos()
+}else if(path==='/reels/'){setPage(filmPage())
+}else if(path==='/egypt/'){setPage(egyptPage())
+}else if(path==='/getty/'){setPage(gettyPage())
+}else if(path==='/art/'){setPage(artPage())
+}else if(path==='/about/'){setPage(about())
 }else if(['/services/','/tours/','/contact/'].includes(path)){
- main.innerHTML=tours(true)+`<section class="chapter">${heading('See a tour in action','Inside the galleries','/reels/','All art reels')}${clipsGrid([0,1,15,8])}${viewsNote}</section><section class="chapter"><small>For recipe questions</small><h2>Get in touch</h2><a class="under" href="mailto:thekitchenbuzzz@gmail.com">thekitchenbuzzz@gmail.com</a></section>`
+ setPage(tours(true)+`<section class="chapter">${heading('See a tour in action','Inside the galleries','/reels/','All art reels')}${clipsGrid([0,1,15,8])}${viewsNote}</section><section class="chapter"><small>For recipe questions</small><h2>Get in touch</h2><a class="under" href="mailto:thekitchenbuzzz@gmail.com">thekitchenbuzzz@gmail.com</a></section>`)
 
 }else if(path==='/categories/'){
-main.innerHTML=`<section class="section"><small>The Kitchen Buzzz</small><div class="bar"><h1>Category index</h1><a href="/recipes/">Search all ${posts.length} posts</a></div><div class="directory full">${categoryLinks(indexNames)}</div></section>`;
+setPage(`<section class="section"><small>The Kitchen Buzzz</small><div class="bar"><h1>Category index</h1><a href="/recipes/">Search all ${posts.length} posts</a></div><div class="directory full">${categoryLinks(indexNames)}</div></section>`);
 }else if(path==='/recipes/'){
 const options=a=>[...new Set(a)].map(x=>`<option>${esc(x)}</option>`).join('');
-main.innerHTML=`<section class="section"><small>${posts[posts.length-1].d.slice(0,4)} – ${posts[0].d.slice(0,4)} &nbsp; · &nbsp; Latest post ${date(posts[0])}</small><div class="bar"><h1>Recipe archive</h1><a href="/categories/">Category index</a></div><div class="pills">${["All","Salads","Vegetables","Meats","Fish & Shellfish","Cakes & Cupcakes","Holidays"].map(x=>`<button type="button" data-cat="${esc(x==="All"?"":x)}">${esc(x)}</button>`).join("")}</div><div class="filters"><input id="search" type="search" aria-label="Search recipes" placeholder="Search recipes or ingredients"><select aria-label="Category"><option value="">All categories</option>${options(posts.flatMap(i=>i.c).sort())}</select><select aria-label="Year"><option value="">All years</option>${options(posts.map(i=>i.d.slice(0,4)))}</select><button>Clear</button></div><div class="photo-controls"><p aria-live="polite"></p><label>View<select id="photo-order"><option value="newest">Newest first</option><option value="first">Photos first</option><option value="only">Only posts with photos</option></select></label></div><div id="list" class="catalog"></div><button id="more">Show more</button></section>`;
+setPage(`<section class="section"><small>${posts[posts.length-1].d.slice(0,4)} – ${posts[0].d.slice(0,4)} &nbsp; · &nbsp; Latest post ${date(posts[0])}</small><div class="bar"><h1>Recipe archive</h1><a href="/categories/">Category index</a></div><div class="pills">${["All","Salads","Vegetables","Meats","Fish & Shellfish","Cakes & Cupcakes","Holidays"].map(x=>`<button type="button" data-cat="${esc(x==="All"?"":x)}">${esc(x)}</button>`).join("")}</div><div class="filters"><input id="search" type="search" aria-label="Search recipes" placeholder="Search recipes or ingredients"><select aria-label="Category"><option value="">All categories</option>${options(posts.flatMap(i=>i.c).sort())}</select><select aria-label="Year"><option value="">All years</option>${options(posts.map(i=>i.d.slice(0,4)))}</select><button>Clear</button></div><div class="photo-controls"><p aria-live="polite"></p><label>View<select id="photo-order"><option value="newest">Newest first</option><option value="first">Photos first</option><option value="only">Only posts with photos</option></select></label></div><div id="list" class="catalog"></div><button id="more">Show more</button></section>`);
 const [q,c,y,reset]=main.querySelectorAll('.filters input,.filters select,.filters button'),more=document.getElementById('more'),params=new URLSearchParams(location.search);let limit=30;
 const order=main.querySelector('#photo-order');
 order.value=['first','only','newest'].includes(params.get('view'))?params.get('view'):'newest';
@@ -210,22 +223,22 @@ function show(){for(const pill of pills)if(pill.dataset)pill.setAttribute("aria-
 }else if(order.value==='first'){
  match.sort((a,b)=>Number(photosOf(b).photos.length>0)-Number(photosOf(a).photos.length>0))
 }
-main.querySelector('p').textContent=match.length?match.length+' '+(match.length===1?'post':'posts'):'No results. Try another ingredient or clear the filters.';main.querySelector('#list').innerHTML=match.slice(0,limit).map(recipeTile).join('');bindPhotos();more.hidden=match.length<=limit;
+main.querySelector('p').textContent=match.length?match.length+' '+(match.length===1?'post':'posts'):'No results. Try another ingredient or clear the filters.';main.querySelector('#list').innerHTML=siteMarkup(match.slice(0,limit).map(recipeTile).join(''));bindPhotos();more.hidden=match.length<=limit;
  more.textContent=more.hidden?'Show more':'Show '+Math.min(30,match.length-limit)+' more · '+(match.length-limit)+' remaining'
 }
 function change(){limit=30;show();try{history.replaceState(null,'','?'+new URLSearchParams({q:q.value,category:c.value,year:y.value,view:order.value}))}catch(e){}}
 q.oninput=c.onchange=y.onchange=change;reset.onclick=()=>{q.value=c.value=y.value='';order.value='newest';change()};more.onclick=()=>{limit+=30;show()};show();if(location.hash)q.focus();
 }else if(post){
-const i=post,{cover,extras}=photosOf(i);main.innerHTML=`<article><small>${i.kind==='post'?date(i):'The Kitchen Buzzz · Archive'}</small><h1>${esc(i.t)}</h1>${i.c.map(x=>`<a href="/recipes/?category=${encodeURIComponent(x)}">${esc(x)}</a>`).join(' · ')}<p><button onclick="print()">Print</button> &nbsp; ${i.kind==='post'&&i.id!=='4980'?`<a href="${i.u}" target="_blank" rel="noopener noreferrer">View original ↗</a>`:''}</p>${cover?photoLink(i,cover,true):''}<div class="story">${i.id==='4980'?'<p><em>Past event · Registration closed in 2016.</em></p>'+i.b.replace(/<strong>FOR DETAILS, TOUR PRICE[\s\S]*?<\/strong>/i,''):i.b}</div>${extras.length?`<div class="gallery recipe-photos">${extras.map(s=>photoLink(i,s)).join('')}</div>`:''}${cover||extras.length||i.b.includes('<img')?`<dialog class="photo-viewer" aria-label="Photograph of ${esc(i.t)}"><button type="button">Close</button><img alt="${esc(i.t)}" referrerpolicy="no-referrer"></dialog>`:''}${i.comments.length?`<details><summary>Comments (${i.comments.length})</summary>${i.comments.map(x=>`<p><b>${esc(x.a)}</b> · ${x.d}<br>${esc(x.t)}</p>`).join('')}</details>`:''}<hr><a href="/recipes/">Browse the recipe archive</a></article>`;
+const i=post,{cover,extras}=photosOf(i);setPage(`<article><small>${i.kind==='post'?date(i):'The Kitchen Buzzz · Archive'}</small><h1>${esc(i.t)}</h1>${i.c.map(x=>`<a href="/recipes/?category=${encodeURIComponent(x)}">${esc(x)}</a>`).join(' · ')}<p><button onclick="print()">Print</button> &nbsp; ${i.kind==='post'&&i.id!=='4980'?`<a href="${i.u}" target="_blank" rel="noopener noreferrer">View original ↗</a>`:''}</p>${cover?photoLink(i,cover,true):''}<div class="story">${i.id==='4980'?'<p><em>Past event · Registration closed in 2016.</em></p>'+i.b.replace(/<strong>FOR DETAILS, TOUR PRICE[\s\S]*?<\/strong>/i,''):i.b}</div>${extras.length?`<div class="gallery recipe-photos">${extras.map(s=>photoLink(i,s)).join('')}</div>`:''}${cover||extras.length||i.b.includes('<img')?`<dialog class="photo-viewer" aria-label="Photograph of ${esc(i.t)}"><button type="button">Close</button><img alt="${esc(i.t)}" referrerpolicy="no-referrer"></dialog>`:''}${i.comments.length?`<details><summary>Comments (${i.comments.length})</summary>${i.comments.map(x=>`<p><b>${esc(x.a)}</b> · ${x.d}<br>${esc(x.t)}</p>`).join('')}</details>`:''}<hr><a href="/recipes/">Browse the recipe archive</a></article>`);
 bindDetailPhotos();
-}else{const classes=path==='/classes/';main.innerHTML=`<section class="section"><h1>${classes?'Class photos':'All pages'}</h1>${pages.filter(i=>!classes||/^Class \d/.test(i.t)).sort((a,b)=>a.t.localeCompare(b.t)).map(row).join('')}</section>`}
+}else{const classes=path==='/classes/';setPage(`<section class="section"><h1>${classes?'Class photos':'All pages'}</h1>${pages.filter(i=>!classes||/^Class \d/.test(i.t)).sort((a,b)=>a.t.localeCompare(b.t)).map(row).join('')}</section>`)}
 
 
 if(typeof document.body!=='undefined'){
  const header=document.querySelector('header'),toggle=header.querySelector('.hamb'),hero=main.querySelector('.painting');
  document.title=(path==='/'?'':(main.querySelector('h1')?.innerText||'Archive')+' · ')+'Nancy Real’s Brushes & Bites';
  for (const a of header.querySelectorAll('nav a')){
-  if(a.getAttribute('href').replace(/^#/,'')===(path==='/egypt/'?'/reels/':path))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+  if(new URL(a.href).pathname.slice(siteRoot.length)===(path==='/egypt/'?'/reels/':path))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
  }
  function menu(open){header.classList.toggle('opened',open);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close navigation':'Open navigation')}
  menu(false);toggle.onclick=()=>menu(!header.classList.contains('opened'));

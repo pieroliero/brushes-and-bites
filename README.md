@@ -1,5 +1,7 @@
 # Nancy Real’s Brushes & Bites
 
+[**Open the website ↗**](https://pieroliero.github.io/brushes-and-bites/)
+
 This is the editable static website for Nancy Real’s museum tours, writing and recipe archive. The starting version is the December 2026 V7 design.
 
 ## Preview locally
@@ -10,7 +12,7 @@ Open a terminal at the repository root. Run the following command and open [the 
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Serve the site from the root of a domain. Navigation and images use root-relative URLs. There is no build step.
+GitHub Pages serves the root directory of the main branch. The site also works from a domain root. There is no build step.
 
 ## Finding the content
 
