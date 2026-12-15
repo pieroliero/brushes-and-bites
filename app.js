@@ -4,7 +4,12 @@ const siteRoot = document.currentScript?.src
   ? new URL('.', document.currentScript.src).pathname.slice(0, -1)
   : '';
 const localPath = location.pathname.slice(siteRoot.length).replace(/\/index\.html$/, '/');
+// Decorative icons use the text color, independently of the device's emoji font.
+const outIcon = '<svg class="out-icon" aria-hidden="true" focusable="false" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M3 3h10v10"/></svg>';
+const playIcon = '<svg class="play-icon" aria-hidden="true" focusable="false" width="1.25em" height="1.25em" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2.3Q3 .95 4.2 1.65L14 7.3Q15.2 8 14 8.7L4.2 14.35Q3 15.05 3 13.7Z"/></svg>';
 function siteMarkup(html) {
+  // A few imported WordPress pages include the older arrow inside a link.
+  html = html.replaceAll(' \u2197</a>', '&nbsp;' + outIcon + '</a>');
   if (!siteRoot) return html;
   return html.replace(/(\s(?:href|src)=["'])\/(?!\/)/gi, (_, attr) => attr + siteRoot + '/');
 }
@@ -117,7 +122,7 @@ const artMuse=[["2026-10-27","Sit Down And Look Closer: The Chair As Art","sit-d
 const pic=s=>s;
 const bookingURL='https://www.artmusela.com/talks-and-tours-request-form',instagram='https://www.instagram.com/thekitchenbuzzz/';
 const openIn='target="_blank" rel="noopener noreferrer"';
-const out=(url,label,cls='under')=>`<a class="${cls}" href="${esc(url)}" ${openIn}>${esc(label)} <span aria-hidden="true">↗</span></a>`;
+const out=(url,label,cls='under')=>`<a class="${cls}" href="${esc(url)}" ${openIn}>${esc(label)}&nbsp;${outIcon}</a>`;
 const book=(label='Book through Art Muse LA')=>out(bookingURL,label,'cta');
 const image=(src,alt,fast=false)=>`<img loading="${fast?'eager':'lazy'}" src="${esc(pic(typeof src==='number'?'/photos/'+src+'.jpg':src.startsWith('/')||src.startsWith('blob:')?src:'/art/'+src+'.jpg'))}" alt="${esc(alt)}" decoding="async">`;
 const heading=(label,name,url,link)=>`<div class="bar"><div><small>${label}</small><h2>${name}</h2></div>${url?`<a href="${url}">${link} →</a>`:''}</div>`;
@@ -137,7 +142,7 @@ const legend=j=>`<i>${paintings[j][1]}</i> (detail), ${paintings[j][3]}<br>${pai
 const opening=`<section class="opener"><div class="letter"><small>Nancy Real’s</small><h1>Brushes<br><em>&amp; Bites</em></h1>
 <p>Explore art with Los Angeles museum guide Nancy Real, then pull up a chair for a recipe from her kitchen.</p>
 <div class="actions">${book('Book a tour via Art Muse LA')}<a href="/recipes/">Explore recipes</a></div>
-<a class="watch" href="/reels/"><span aria-hidden="true">▶</span> Watch Nancy in the galleries</a></div>
+<a class="watch" href="/reels/"><span aria-hidden="true">${playIcon}</span> Watch Nancy in the galleries</a></div>
 <figure class="painting"><div class="canvas">${paintings.map(([id,t,n,d,a],j)=>image(id,a,j===0)).join('')}</div>
 <figcaption><span class="legend">${legend(0)}</span><button type="button" class="swap" aria-label="Change painting" title="Change painting"><span>01 / 02</span> →</button></figcaption></figure></section>`;
 const clips=[
@@ -161,7 +166,7 @@ const clips=[
 ['cairo','DgRuWT8tfbC','42.8K','Cairo','Fresh pomegranate juice'],
 ['artisan','DgYVnTDygbq','7,410','Cairo','An artisan at Khan el-Khalili']
 ];
-const clipsGrid=ids=>`<div class="filmstrip">${ids.map(k=>{let [file,code,count,place,t]=clips[k];return `<a class="clip" href="${instagram}reel/${code}/" ${openIn} aria-label="Watch ${esc(t)} in ${place} on Instagram, ${count} views"><div class="poster">${image(file,'')}<span class="play" aria-hidden="true">▶</span><span class="views">${count} views</span></div><small>${place}</small><h3>${t} <span aria-hidden="true">↗</span></h3></a>`}).join('')}</div>`;
+const clipsGrid=ids=>`<div class="filmstrip">${ids.map(k=>{let [file,code,count,place,t]=clips[k];return `<a class="clip" href="${instagram}reel/${code}/" ${openIn} aria-label="Watch ${esc(t)} in ${place} on Instagram, ${count} views"><div class="poster">${image(file,'')}<span class="play" aria-hidden="true">${playIcon}</span><span class="views">${count} views</span></div><small>${place}</small><h3>${t}</h3></a>`}).join('')}</div>`;
 const viewsNote='<p class="fine">Opens on Instagram · View counts from December 2026</p>';
 const filmHome=`<section class="chapter films">${heading('On location · Instagram reels','A few minutes <em>with Nancy</em>','/reels/','All art reels')}${clipsGrid([0,2,4,5])}${viewsNote}</section>`;
 const filmPage=()=>`${pageHead('Art reels · @thekitchenbuzzz','Through Nancy’s eyes','Stand beside Nancy as she guides a group through the Getty, or follow her from the pyramids at Giza to the rock-cut temples of Abu Simbel. Each reel opens on Instagram.')}
@@ -174,9 +179,9 @@ ${heading('With Nancy','Pyramids &amp; temples','/reels/','All art reels')}${cli
 const artURL=a=>'https://artmusela.substack.com/p/'+a[2];
 const shortDate=a=>date({d:a[0]});
 const highlights=[[0,'chair','The curved plywood of an Eames chair','How did an everyday seat find its way into an art museum?'],[1,'book','Pages of the illuminated Stamheim Missal','A medieval manuscript and a painting by Harmonia Rosales tell two stories of creation.'],[6,'vase','A Greek painted vessel at the Getty Villa','What was it like to grow up in ancient Greece or Rome?']];
-const articles=()=>`<div class="columns">${highlights.map(([k,img,alt,blurb])=>`<a class="feature" href="${artURL(artMuse[k])}" ${openIn}><div>${image(img,alt)}</div><small>${shortDate(artMuse[k])} · Art Muse LA</small><h3>${esc(artMuse[k][1])} <span aria-hidden="true">↗</span></h3><p>${blurb}</p></a>`).join('')}</div>`;
+const articles=()=>`<div class="columns">${highlights.map(([k,img,alt,blurb])=>`<a class="feature" href="${artURL(artMuse[k])}" ${openIn}><div>${image(img,alt)}</div><small>${shortDate(artMuse[k])} · Art Muse LA</small><h3>${esc(artMuse[k][1])}&nbsp;${outIcon}</h3><p>${blurb}</p></a>`).join('')}</div>`;
 const artPage=()=>`${pageHead('Nancy Real · Nancy DeLucia Real','Writing for <em>Art Muse LA</em>',`Nancy writes for ${out('https://www.artmusela.com/','Art Muse LA')}. The links below open her essays in the organization’s publication, <i>Art Muse LA Premium</i>, on Substack.`)}${articles()}
-<section class="chapter">${heading('The archive','All '+artMuse.length+' essays')}<div class="essays">${artMuse.map(a=>`<a href="${artURL(a)}" ${openIn}><time datetime="${a[0]}">${shortDate(a)}</time><h3>${esc(a[1])}${a[2]==='the-allure-of-a-drinking-glass'?'<small>Subscriber article</small>':''}</h3><span aria-hidden="true">↗</span></a>`).join('')}</div></section>${tours()}`;
+<section class="chapter">${heading('The archive','All '+artMuse.length+' essays')}<div class="essays">${artMuse.map(a=>`<a href="${artURL(a)}" ${openIn}><time datetime="${a[0]}">${shortDate(a)}</time><h3>${esc(a[1])}${a[2]==='the-allure-of-a-drinking-glass'?'<small>Subscriber article</small>':''}</h3>${outIcon}</a>`).join('')}</div></section>${tours()}`;
 function readings(list){return `<div class="readings">${list.map(x=>`<div><small>${x.venue?esc(x.venue)+' · ':''}${esc(x.date||'The Iris')}</small><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p>${out(x.url,x.label||'Getty program record')}</div>`).join('')}</div>`}
 const bread=()=>`<section class="duo bakery"><div class="duophoto">${image(get(4631).photos[0],'Nancy’s loaf of oat and spelt bread')}</div><div><small>From the Getty Villa to your kitchen</small><h2>Bread for a <em>Roman feast</em></h2><p>A collection of Roman silver led Nancy to a simple question. What did the guests eat? In her Getty Villa workshop, they baked a loaf with oats and spelt. Here’s how to make it at home.</p><div class="actions"><a class="cta" href="${get(4631).path}">Bake the bread</a><a href="/getty/">Explore the Getty archive</a></div></div></section>`;
 const gettyPage=()=>`${pageHead('The Getty Center &amp; Getty Villa','Art at the table','As a museum educator, Nancy took visitors from the galleries to the kitchen. A Roman mosaic could inspire a banquet. An illuminated manuscript could suggest dessert.')}
@@ -229,7 +234,7 @@ main.querySelector('p').textContent=match.length?match.length+' '+(match.length=
 function change(){limit=30;show();try{history.replaceState(null,'','?'+new URLSearchParams({q:q.value,category:c.value,year:y.value,view:order.value}))}catch(e){}}
 q.oninput=c.onchange=y.onchange=change;reset.onclick=()=>{q.value=c.value=y.value='';order.value='newest';change()};more.onclick=()=>{limit+=30;show()};show();if(location.hash)q.focus();
 }else if(post){
-const i=post,{cover,extras}=photosOf(i);setPage(`<article><small>${i.kind==='post'?date(i):'The Kitchen Buzzz · Archive'}</small><h1>${esc(i.t)}</h1>${i.c.map(x=>`<a href="/recipes/?category=${encodeURIComponent(x)}">${esc(x)}</a>`).join(' · ')}<p><button onclick="print()">Print</button> &nbsp; ${i.kind==='post'&&i.id!=='4980'?`<a href="${i.u}" target="_blank" rel="noopener noreferrer">View original ↗</a>`:''}</p>${cover?photoLink(i,cover,true):''}<div class="story">${i.id==='4980'?'<p><em>Past event · Registration closed in 2016.</em></p>'+i.b.replace(/<strong>FOR DETAILS, TOUR PRICE[\s\S]*?<\/strong>/i,''):i.b}</div>${extras.length?`<div class="gallery recipe-photos">${extras.map(s=>photoLink(i,s)).join('')}</div>`:''}${cover||extras.length||i.b.includes('<img')?`<dialog class="photo-viewer" aria-label="Photograph of ${esc(i.t)}"><button type="button">Close</button><img alt="${esc(i.t)}" referrerpolicy="no-referrer"></dialog>`:''}${i.comments.length?`<details><summary>Comments (${i.comments.length})</summary>${i.comments.map(x=>`<p><b>${esc(x.a)}</b> · ${x.d}<br>${esc(x.t)}</p>`).join('')}</details>`:''}<hr><a href="/recipes/">Browse the recipe archive</a></article>`);
+const i=post,{cover,extras}=photosOf(i);setPage(`<article><small>${i.kind==='post'?date(i):'The Kitchen Buzzz · Archive'}</small><h1>${esc(i.t)}</h1>${i.c.map(x=>`<a href="/recipes/?category=${encodeURIComponent(x)}">${esc(x)}</a>`).join(' · ')}<p><button onclick="print()">Print</button> &nbsp; ${i.kind==='post'&&i.id!=='4980'?`<a href="${i.u}" target="_blank" rel="noopener noreferrer">View original&nbsp;${outIcon}</a>`:''}</p>${cover?photoLink(i,cover,true):''}<div class="story">${i.id==='4980'?'<p><em>Past event · Registration closed in 2016.</em></p>'+i.b.replace(/<strong>FOR DETAILS, TOUR PRICE[\s\S]*?<\/strong>/i,''):i.b}</div>${extras.length?`<div class="gallery recipe-photos">${extras.map(s=>photoLink(i,s)).join('')}</div>`:''}${cover||extras.length||i.b.includes('<img')?`<dialog class="photo-viewer" aria-label="Photograph of ${esc(i.t)}"><button type="button">Close</button><img alt="${esc(i.t)}" referrerpolicy="no-referrer"></dialog>`:''}${i.comments.length?`<details><summary>Comments (${i.comments.length})</summary>${i.comments.map(x=>`<p><b>${esc(x.a)}</b> · ${x.d}<br>${esc(x.t)}</p>`).join('')}</details>`:''}<hr><a href="/recipes/">Browse the recipe archive</a></article>`);
 bindDetailPhotos();
 }else{const classes=path==='/classes/';setPage(`<section class="section"><h1>${classes?'Class photos':'All pages'}</h1>${pages.filter(i=>!classes||/^Class \d/.test(i.t)).sort((a,b)=>a.t.localeCompare(b.t)).map(row).join('')}</section>`)}
 
