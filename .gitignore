@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.pem
+*.key
+*.sql
+*.sql.gz
+*.wordpress.*.xml
+*.zip
+.openai/
+node_modules/
